@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{name}} · {{signature}}">
+    <title>{{name}} · 个人主页</title>
+    <link rel="icon" href="./images/logo.png">
+    <script>
+        (function () {
+            var h = new Date().getHours();
+            var p = h < 5 || h >= 20 ? 'night' : h < 8 ? 'dawn' : h < 17 ? 'day' : 'sunset';
+            document.documentElement.dataset.period = p;
+            var l = document.createElement('link');
+            l.rel = 'preload';
+            l.as = 'image';
+            l.type = 'image/avif';
+            l.imageSizes = '100vw';
+            l.fetchPriority = 'high';
+            l.imageSrcset = './images/wallpapers/' + p + '-960.avif 960w, ./images/wallpapers/' + p + '-1280.avif 1280w, ./images/wallpapers/' + p + '.avif 1672w';
+            document.head.appendChild(l);
+        })();
+    </script>
+    <link rel="stylesheet" href="./css/style.css">
+    <script type="module" src="./js/main.ts"></script>
+</head>
+<body data-nest="{{nest}}" data-click="{{click}}">
+    <div id="wallpaper" aria-hidden="true">
+        <div class="wallpaper-media">
+            <noscript><img class="current visible" src="./images/wallpapers/sunset.webp" alt=""></noscript>
+        </div>
+        <div class="wallpaper-atmo"></div>
+        <canvas class="wallpaper-canvas"></canvas>
+    </div>
+    <main>
+        <header class="profile">
+            <img class="avatar" src="./images/logo.png" width="104" height="104" alt="">
+            <h1>{{name}}</h1>
+            <p>{{signature}}</p>
+            <nav class="social" aria-label="联系方式">
+                <a href="{{github}}" target="_blank" rel="noopener" aria-label="GitHub"><svg aria-hidden="true"><use href="./images/icons.svg#github"/></svg></a>
+                <a href="mailto:{{email}}" aria-label="发送邮件"><svg aria-hidden="true"><use href="./images/icons.svg#mail"/></svg></a>
+            </nav>
+            <a class="calendar" href="{{github}}" target="_blank" rel="noopener" hidden>
+                <span class="days" aria-hidden="true"></span>
+                <span class="tooltip" role="status"></span>
+            </a>
+        </header>
+        <time class="clock"></time>
+        <div class="links">
+            <nav class="shortcuts" aria-label="常用入口">
+                <a class="glass" href="{{blog}}" target="_blank" rel="noopener">
+                    <svg aria-hidden="true"><use href="./images/icons.svg#blog"/></svg>博客
+                </a>
+                <a class="glass" href="./Bookmark.html">
+                    <svg aria-hidden="true"><use href="./images/icons.svg#bookmark"/></svg>书签
+                </a>
+                <a class="glass" href="{{github}}" target="_blank" rel="noopener">
+                    <svg aria-hidden="true"><use href="./images/icons.svg#github"/></svg>GitHub
+                </a>
+                <a class="glass" href="{{projects}}" target="_blank" rel="noopener">
+                    <svg aria-hidden="true"><use href="./images/icons.svg#projects"/></svg>项目
+                </a>
+                <a class="glass" href="{{drive}}" target="_blank" rel="noopener">
+                    <svg aria-hidden="true"><use href="./images/icons.svg#cloud"/></svg>网盘
+                </a>
+            </nav>
+            <section class="articles glass" aria-label="最近文章">
+                <h2 hidden>最近文章</h2>
+                <a class="visit" href="{{blog}}" target="_blank" rel="noopener">访问博客 ↗</a>
+            </section>
+        </div>
+        <section class="player" aria-label="音乐播放器" data-playlist="{{playlist}}" hidden>
+            <img width="46" height="46" alt="">
+            <button type="button" class="previous" aria-label="上一首"><svg aria-hidden="true"><use href="./images/icons.svg#previous"/></svg></button>
+            <button type="button" class="play" aria-label="播放"><svg aria-hidden="true"><use href="./images/icons.svg#play"/></svg></button>
+            <button type="button" class="next" aria-label="下一首"><svg aria-hidden="true"><use href="./images/icons.svg#next"/></svg></button>
+            <input type="range" value="0" max="0" step="1" aria-label="播放进度" disabled>
+            <span role="status"></span>
+        </section>
+    </main>
+</body>
+</html>

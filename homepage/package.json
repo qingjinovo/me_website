@@ -1,0 +1,23 @@
+{
+  "name": "qingjin-home",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "npm run sync && vite",
+    "sync": "node scripts/sync.mjs",
+    "build": "tsc --noEmit && npm run sync && vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/sources.test.mjs && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.19.5",
+    "htmlparser2": "^10.1.0",
+    "rss-parser": "^3.13.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}

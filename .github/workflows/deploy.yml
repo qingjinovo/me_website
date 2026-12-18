@@ -1,0 +1,122 @@
+name: Build and Deploy Qingjin 2.0
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install and build Mizuki blog
+        run: |
+          pnpm --dir mizuki install --frozen-lockfile
+          pnpm --dir mizuki build
+
+      - name: Install and build Homepage
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm --prefix homepage ci
+          npm --prefix homepage run build
+
+      - name: Upload Homepage dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: homepage-dist
+          path: homepage/dist
+
+      - name: Upload Blog dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mizuki-dist
+          path: mizuki/dist
+
+  deploy-server:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Homepage artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: homepage-dist
+          path: deploy/homepage
+
+      - name: Download Blog artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mizuki-dist
+          path: deploy/mizuki
+
+      - name: Deploy both sites to self-hosted server
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_HOMEPAGE_PATH: ${{ secrets.SERVER_HOMEPAGE_PATH }}
+          SERVER_BLOG_PATH: ${{ secrets.SERVER_BLOG_PATH }}
+        run: |
+          if [ -z "${SERVER_HOST:-}" ] || [ -z "${SERVER_USER:-}" ] || [ -z "${SERVER_SSH_KEY:-}" ]; then
+            echo "Self-hosted server secrets not configured; skipping deploy-server."
+            exit 0
+          fi
+
+          PORT="${SERVER_PORT:-22}"
+          HOMEPAGE_DIR="${SERVER_HOMEPAGE_PATH:-/var/www/10686.top}"
+          BLOG_DIR="${SERVER_BLOG_PATH:-/var/www/blog.10686.top}"
+
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" -H "$SERVER_HOST" >> ~/.ssh/known_hosts
+
+          tar -C deploy/homepage -czf homepage.tar.gz .
+          tar -C deploy/mizuki -czf mizuki.tar.gz .
+
+          scp -i ~/.ssh/deploy_key -P "$PORT" homepage.tar.gz mizuki.tar.gz "${SERVER_USER}@${SERVER_HOST}:/tmp/"
+          ssh -i ~/.ssh/deploy_key -p "$PORT" "${SERVER_USER}@${SERVER_HOST}" "bash -s" <<EOF
+          set -euo pipefail
+          deploy_site() {
+            local archive="\$1"
+            local target="\$2"
+            mkdir -p "\$(dirname "\$target")"
+            rm -rf "\${target}.next" "\${target}.prev.old"
+            mkdir -p "\${target}.next"
+            tar -xzf "\$archive" -C "\${target}.next"
+            if [ -d "\$target" ]; then
+              if [ -d "\${target}.prev" ]; then
+                mv "\${target}.prev" "\${target}.prev.old"
+              fi
+              mv "\$target" "\${target}.prev"
+            fi
+            mv "\${target}.next" "\$target"
+            rm -rf "\${target}.prev.old"
+          }
+          deploy_site /tmp/homepage.tar.gz '$HOMEPAGE_DIR'
+          deploy_site /tmp/mizuki.tar.gz '$BLOG_DIR'
+          rm -f /tmp/homepage.tar.gz /tmp/mizuki.tar.gz
+          EOF
